@@ -1,0 +1,6 @@
+{
+  "name": "Case Assist",
+  "description": "AI-powered legal assistance, statutory section analysis, lawyer and police liaison connectivity, and end-to-end complaint tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

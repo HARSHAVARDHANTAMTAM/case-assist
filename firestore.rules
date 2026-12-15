@@ -1,0 +1,600 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'harshavardhan281205@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function callerRole() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        : 'citizen';
+    }
+
+    function isLawyer() {
+      return isVerifiedUser() && callerRole() == 'lawyer';
+    }
+
+    function isPolice() {
+      return isVerifiedUser() && callerRole() == 'police';
+    }
+
+    function isValidStringList(arr, maxItems, maxItemLen) {
+      return arr is list
+        && arr.size() <= maxItems
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= maxItemLen));
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'jurisdiction', 'barOrBadgeId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'jurisdiction', 'barOrBadgeId', 'email', 'authProvider', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role in ['citizen', 'lawyer', 'police', 'admin']
+        && data.jurisdiction is string && data.jurisdiction.size() <= 100
+        && data.barOrBadgeId is string && data.barOrBadgeId.size() <= 64
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (!('authProvider' in data) || (data.authProvider in ['google', 'email']))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: AdminRecord
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'createdAt'])
+        && isValidId(data.uid)
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: ProfessionalProfile
+    function isValidProfessionalProfile(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'roleType', 'title', 'specialization',
+          'jurisdiction', 'languages', 'availabilityNote', 'avatarUrl',
+          'verified', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'roleType', 'title', 'specialization',
+          'jurisdiction', 'languages', 'availabilityNote', 'avatarUrl',
+          'verified', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.roleType in ['lawyer', 'police']
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.specialization is string && data.specialization.size() >= 2 && data.specialization.size() <= 160
+        && data.jurisdiction is string && data.jurisdiction.size() >= 2 && data.jurisdiction.size() <= 120
+        && data.languages is string && data.languages.size() >= 2 && data.languages.size() <= 120
+        && data.availabilityNote is string && data.availabilityNote.size() >= 2 && data.availabilityNote.size() <= 120
+        && data.avatarUrl is string && data.avatarUrl.size() <= 300
+        && data.verified is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Complaint
+    function isValidComplaint(data) {
+      return data.keys().hasAll([
+          'caseNumber', 'complainantId', 'complainantName', 'title', 'category',
+          'jurisdiction', 'incidentDate', 'location', 'summary', 'formalDraft',
+          'urgency', 'status', 'recommendedAuthority', 'legalSections',
+          'evidenceChecklist', 'assignedLawyerId', 'assignedLawyerName',
+          'assignedPoliceId', 'assignedPoliceName', 'policeStationRef',
+          'officialNote', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'caseNumber', 'complainantId', 'complainantName',
+          'complaintRelation', 'relatedPersonName', 'citizenPhone', 'citizenAddress',
+          'title', 'category',
+          'jurisdiction', 'state', 'district', 'mandal', 'village',
+          'incidentDate', 'location', 'summary', 'formalDraft',
+          'urgency', 'status', 'recommendedAuthority', 'legalSections',
+          'evidenceChecklist', 'assignedLawyerId', 'assignedLawyerName', 'counselCaseRef',
+          'assignedPoliceId', 'assignedPoliceName', 'assignedStationNumber', 'policeStationRef',
+          'officialNote', 'resolvedBy',
+          'withdrawalStatus', 'withdrawalReasonCategory', 'withdrawalReasonText',
+          'withdrawalRequestedAtIso', 'withdrawalReviewedBy', 'withdrawalReviewNote', 'withdrawalReviewedAtIso',
+          'createdAt', 'updatedAt'
+        ])
+        && data.caseNumber is string && data.caseNumber.size() >= 4 && data.caseNumber.size() <= 32 && data.caseNumber.matches('^[A-Z0-9\\-]+$')
+        && isValidId(data.complainantId)
+        && data.complainantName is string && data.complainantName.size() >= 1 && data.complainantName.size() <= 100
+        && (!('complaintRelation' in data) || (data.complaintRelation in ['Self', 'Family Member', 'Friend', 'Other']))
+        && (!('relatedPersonName' in data) || (data.relatedPersonName is string && data.relatedPersonName.size() <= 100))
+        && (!('citizenPhone' in data) || (data.citizenPhone is string && data.citizenPhone.size() <= 32))
+        && (!('citizenAddress' in data) || (data.citizenAddress is string && data.citizenAddress.size() <= 300))
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 180
+        && data.category in [
+          'Cyber Fraud', 'Consumer Dispute', 'Property & Tenancy', 'Workplace & Labor',
+          'Domestic & Family', 'Harassment & Abuse', 'Financial & Banking', 'Criminal & Theft', 'Civic & Municipal', 'Other'
+        ]
+        && data.jurisdiction is string && data.jurisdiction.size() >= 2 && data.jurisdiction.size() <= 80
+        && (!('state' in data) || (data.state is string && data.state.size() <= 80))
+        && (!('district' in data) || (data.district is string && data.district.size() <= 80))
+        && (!('mandal' in data) || (data.mandal is string && data.mandal.size() <= 80))
+        && (!('village' in data) || (data.village is string && data.village.size() <= 100))
+        && data.incidentDate is string && data.incidentDate.size() >= 4 && data.incidentDate.size() <= 32
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 160
+        && data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 4000
+        && data.formalDraft is string && data.formalDraft.size() <= 8000
+        && data.urgency in ['Low', 'Standard', 'High', 'Emergency']
+        && data.status in ['Submitted', 'AI Triaged', 'Lawyer Assigned', 'Police Review', 'FIR / Action Initiated', 'Withdrawal Requested', 'Resolved', 'Closed', 'Withdrawn']
+        && data.recommendedAuthority in ['lawyer', 'police', 'both']
+        && isValidStringList(data.legalSections, 10, 300)
+        && isValidStringList(data.evidenceChecklist, 12, 300)
+        && data.assignedLawyerId is string && data.assignedLawyerId.size() <= 128
+        && data.assignedLawyerName is string && data.assignedLawyerName.size() <= 100
+        && (!('counselCaseRef' in data) || (data.counselCaseRef is string && data.counselCaseRef.size() <= 80))
+        && data.assignedPoliceId is string && data.assignedPoliceId.size() <= 128
+        && data.assignedPoliceName is string && data.assignedPoliceName.size() <= 100
+        && (!('assignedStationNumber' in data) || (data.assignedStationNumber is string && data.assignedStationNumber.size() <= 64))
+        && data.policeStationRef is string && data.policeStationRef.size() <= 120
+        && data.officialNote is string && data.officialNote.size() <= 2000
+        && (!('resolvedBy' in data) || (data.resolvedBy is string && data.resolvedBy.size() <= 100))
+        && (!('withdrawalStatus' in data) || (data.withdrawalStatus in ['none', 'pending', 'approved', 'rejected']))
+        && (!('withdrawalReasonCategory' in data) || (data.withdrawalReasonCategory is string && data.withdrawalReasonCategory.size() <= 80))
+        && (!('withdrawalReasonText' in data) || (data.withdrawalReasonText is string && data.withdrawalReasonText.size() <= 500))
+        && (!('withdrawalRequestedAtIso' in data) || (data.withdrawalRequestedAtIso is string && data.withdrawalRequestedAtIso.size() <= 40))
+        && (!('withdrawalReviewedBy' in data) || (data.withdrawalReviewedBy is string && data.withdrawalReviewedBy.size() <= 100))
+        && (!('withdrawalReviewNote' in data) || (data.withdrawalReviewNote is string && data.withdrawalReviewNote.size() <= 500))
+        && (!('withdrawalReviewedAtIso' in data) || (data.withdrawalReviewedAtIso is string && data.withdrawalReviewedAtIso.size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: CaseMessage
+    function isValidCaseMessage(data, complaintId) {
+      return data.keys().hasAll(['complaintId', 'senderId', 'senderName', 'senderRole', 'body', 'createdAt'])
+        && data.keys().hasOnly(['complaintId', 'senderId', 'senderName', 'senderRole', 'body', 'createdAt'])
+        && isValidId(data.complaintId) && data.complaintId == complaintId
+        && isValidId(data.senderId) && data.senderId == request.auth.uid
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100
+        && data.senderRole in ['citizen', 'lawyer', 'police', 'admin']
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 2500
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: TimelineEvent
+    function isValidTimelineEvent(data, complaintId) {
+      return data.keys().hasAll(['complaintId', 'actorId', 'actorName', 'actorRole', 'status', 'note', 'createdAt'])
+        && data.keys().hasOnly(['complaintId', 'actorId', 'actorName', 'actorRole', 'status', 'note', 'createdAt'])
+        && isValidId(data.complaintId) && data.complaintId == complaintId
+        && isValidId(data.actorId) && data.actorId == request.auth.uid
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100
+        && data.actorRole in ['citizen', 'lawyer', 'police', 'admin']
+        && data.status in ['Submitted', 'AI Triaged', 'Lawyer Assigned', 'Police Review', 'FIR / Action Initiated', 'Withdrawal Requested', 'Resolved', 'Closed', 'Withdrawn']
+        && data.note is string && data.note.size() >= 1 && data.note.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: RoleRequest
+    function isValidRoleRequest(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'requestedRole', 'credentialNumber', 'organization', 'jurisdiction', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'requestedRole', 'credentialNumber', 'organization', 'jurisdiction', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.requestedRole in ['lawyer', 'police']
+        && data.credentialNumber is string && data.credentialNumber.size() >= 2 && data.credentialNumber.size() <= 80
+        && data.organization is string && data.organization.size() >= 2 && data.organization.size() <= 140
+        && data.jurisdiction is string && data.jurisdiction.size() >= 2 && data.jurisdiction.size() <= 100
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: CaseAttachment
+    function isValidCaseAttachment(data, complaintId) {
+      return data.keys().hasAll([
+          'complaintId', 'fileName', 'contentType', 'sizeBytes', 'url',
+          'storagePath', 'uploadedBy', 'uploadedByName', 'uploadedByRole', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'complaintId', 'fileName', 'contentType', 'sizeBytes', 'url',
+          'storagePath', 'uploadedBy', 'uploadedByName', 'uploadedByRole', 'createdAt'
+        ])
+        && isValidId(data.complaintId) && data.complaintId == complaintId
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160
+        && data.contentType in [
+          'image/jpeg', 'image/png', 'image/webp', 'application/pdf',
+          'text/plain', 'application/msword',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        ]
+        && data.sizeBytes is int && data.sizeBytes >= 1 && data.sizeBytes <= 10485760
+        && data.url is string && data.url.size() >= 10 && data.url.size() <= 1000 && data.url.matches('^https://.*')
+        && data.storagePath is string && data.storagePath.size() >= 10 && data.storagePath.size() <= 300
+        && isValidId(data.uploadedBy) && data.uploadedBy == request.auth.uid
+        && data.uploadedByName is string && data.uploadedByName.size() >= 1 && data.uploadedByName.size() <= 100
+        && data.uploadedByRole in ['citizen', 'lawyer', 'police', 'admin']
+        && data.createdAt is timestamp;
+    }
+
+    // Users collection (PII / personal profile isolated strictly to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && (!('email' in incoming()) || incoming().email == request.auth.token.email)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().role == 'citizen' || isAdmin());
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'jurisdiction', 'barOrBadgeId', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Admins collection
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isAdmin()
+        && isValidAdminRecord(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // Public directory of verified lawyers and police liaison desks (zero personal PII)
+    match /professionals/{professionalId} {
+      allow get: if isValidId(professionalId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(professionalId)
+        && isAdmin()
+        && isValidProfessionalProfile(incoming())
+        && incoming().id == professionalId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(professionalId)
+        && isAdmin()
+        && isValidProfessionalProfile(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(professionalId) && isAdmin();
+    }
+
+    // Complaints collection (Police access all cases across stations)
+    match /complaints/{complaintId} {
+      function canReadComplaint(data) {
+        return isAdmin()
+          || isPolice()
+          || (isSignedIn() && data.complainantId == request.auth.uid)
+          || (isLawyer() && (data.recommendedAuthority in ['lawyer', 'both'] || data.assignedLawyerId == request.auth.uid));
+      }
+
+      function isNotTerminal(data) {
+        return !(data.status in ['Resolved', 'Closed', 'Withdrawn']);
+      }
+
+      function citizenCanAssignLawyer() {
+        return !incoming().diff(existing()).affectedKeys().hasAny(['assignedLawyerId', 'assignedLawyerName'])
+          || (existing().assignedLawyerId == '' && existing().assignedLawyerName == '');
+      }
+
+      function citizenCanAssignPolice() {
+        return !incoming().diff(existing()).affectedKeys().hasAny(['assignedPoliceId', 'assignedPoliceName', 'assignedStationNumber'])
+          || (existing().assignedPoliceId == '' && existing().assignedPoliceName == '');
+      }
+
+      function lawyerPreservesCounselRef() {
+        return !('counselCaseRef' in existing())
+          || existing().counselCaseRef == ''
+          || incoming().counselCaseRef == existing().counselCaseRef;
+      }
+
+      function policePreservesFirRef() {
+        return existing().policeStationRef == ''
+          || incoming().policeStationRef == existing().policeStationRef;
+      }
+
+      allow get: if isValidId(complaintId) && canReadComplaint(existing());
+      allow list: if isSignedIn() && canReadComplaint(existing());
+
+      allow create: if isSignedIn()
+        && isValidId(complaintId)
+        && isValidComplaint(incoming())
+        && incoming().complainantId == request.auth.uid
+        && incoming().status in ['Submitted', 'AI Triaged']
+        && (!('withdrawalStatus' in incoming()) || incoming().withdrawalStatus == 'none')
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(complaintId)
+        && isValidComplaint(incoming())
+        && incoming().complainantId == existing().complainantId
+        && incoming().caseNumber == existing().caseNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            // Citizen owner action: update summary/draft, contact & relation, jurisdiction location, or assign counsel/police station once per role before closure
+            isOwner(existing().complainantId)
+            && isNotTerminal(existing())
+            && citizenCanAssignLawyer()
+            && citizenCanAssignPolice()
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'summary', 'formalDraft', 'evidenceChecklist', 'recommendedAuthority',
+              'complaintRelation', 'relatedPersonName', 'citizenPhone', 'citizenAddress',
+              'state', 'district', 'mandal', 'village',
+              'assignedLawyerId', 'assignedLawyerName',
+              'assignedPoliceId', 'assignedPoliceName', 'assignedStationNumber', 'updatedAt'
+            ])
+          )
+          || (
+            // Citizen owner action: submit a case withdrawal request with reason for Police verification
+            isOwner(existing().complainantId)
+            && isNotTerminal(existing())
+            && existing().status != 'Withdrawal Requested'
+            && (!('withdrawalStatus' in existing()) || existing().withdrawalStatus != 'pending')
+            && incoming().status == 'Withdrawal Requested'
+            && incoming().withdrawalStatus == 'pending'
+            && incoming().withdrawalReasonCategory in [
+              'Wrong information given',
+              'Problem solved',
+              'Wrong case filed',
+              'Mutual settlement reached',
+              'Duplicate complaint submitted',
+              'Other'
+            ]
+            && (
+              incoming().withdrawalReasonCategory != 'Other'
+              || ('withdrawalReasonText' in incoming() && incoming().withdrawalReasonText is string && incoming().withdrawalReasonText.size() >= 5)
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'withdrawalStatus', 'withdrawalReasonCategory', 'withdrawalReasonText', 'withdrawalRequestedAtIso', 'updatedAt'
+            ])
+          )
+          || (
+            // Verified lawyer active action: accept assignment, generate counsel ref once, add legal note, resolve
+            isLawyer()
+            && isNotTerminal(existing())
+            && lawyerPreservesCounselRef()
+            && (existing().recommendedAuthority in ['lawyer', 'both'] || existing().assignedLawyerId == request.auth.uid)
+            && incoming().status in ['AI Triaged', 'Lawyer Assigned', 'Resolved']
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'assignedLawyerId', 'assignedLawyerName', 'counselCaseRef', 'officialNote', 'resolvedBy', 'updatedAt'
+            ])
+          )
+          || (
+            // Verified lawyer reopen action on resolved/closed case (cannot reopen withdrawn case)
+            isLawyer()
+            && existing().status in ['Resolved', 'Closed']
+            && (existing().recommendedAuthority in ['lawyer', 'both'] || existing().assignedLawyerId == request.auth.uid)
+            && incoming().status in ['Lawyer Assigned', 'AI Triaged']
+            && (!('resolvedBy' in incoming()) || incoming().resolvedBy == '')
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'resolvedBy', 'officialNote', 'updatedAt'
+            ])
+          )
+          || (
+            // Verified police active action across any station: review, assign station #, generate FIR/GD ref once, resolve
+            isPolice()
+            && isNotTerminal(existing())
+            && policePreservesFirRef()
+            && incoming().status in ['Police Review', 'FIR / Action Initiated', 'Resolved']
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'assignedPoliceId', 'assignedPoliceName', 'assignedStationNumber', 'policeStationRef', 'officialNote', 'resolvedBy', 'updatedAt'
+            ])
+          )
+          || (
+            // Verified police withdrawal verification action: approve withdrawal (Withdrawn) or reject & resume case
+            isPolice()
+            && isNotTerminal(existing())
+            && (existing().status == 'Withdrawal Requested' || ('withdrawalStatus' in existing() && existing().withdrawalStatus == 'pending'))
+            && policePreservesFirRef()
+            && (
+              (incoming().status == 'Withdrawn' && incoming().withdrawalStatus == 'approved')
+              || (incoming().status in ['Submitted', 'AI Triaged', 'Lawyer Assigned', 'Police Review', 'FIR / Action Initiated'] && incoming().withdrawalStatus == 'rejected')
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'assignedPoliceId', 'assignedPoliceName', 'assignedStationNumber',
+              'officialNote', 'resolvedBy', 'withdrawalStatus', 'withdrawalReviewedBy',
+              'withdrawalReviewNote', 'withdrawalReviewedAtIso', 'updatedAt'
+            ])
+          )
+          || (
+            // Verified police reopen action on resolved/closed case (cannot reopen withdrawn case)
+            isPolice()
+            && existing().status in ['Resolved', 'Closed']
+            && incoming().status in ['Police Review', 'FIR / Action Initiated']
+            && (!('resolvedBy' in incoming()) || incoming().resolvedBy == '')
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'resolvedBy', 'officialNote', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(complaintId) && isAdmin();
+
+      // Master Gate Subcollection: Case Messages
+      match /messages/{messageId} {
+        function parentComplaint() {
+          return get(/databases/$(database)/documents/complaints/$(complaintId)).data;
+        }
+
+        function isParentParticipant() {
+          return isAdmin()
+            || isPolice()
+            || parentComplaint().complainantId == request.auth.uid
+            || (isLawyer() && (parentComplaint().recommendedAuthority in ['lawyer', 'both'] || parentComplaint().assignedLawyerId == request.auth.uid));
+        }
+
+        allow get: if isValidId(complaintId) && isValidId(messageId) && isSignedIn() && isParentParticipant();
+        allow list: if isValidId(complaintId) && isSignedIn() && isParentParticipant();
+        allow create: if isSignedIn()
+          && isValidId(complaintId)
+          && isValidId(messageId)
+          && isValidCaseMessage(incoming(), complaintId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/complaints/$(complaintId))
+          && isParentParticipant()
+          && (
+            (incoming().senderRole == 'citizen' && parentComplaint().complainantId == request.auth.uid)
+            || (incoming().senderRole == 'lawyer' && isLawyer())
+            || (incoming().senderRole == 'police' && isPolice())
+            || (incoming().senderRole == 'admin' && isAdmin())
+          );
+        allow update, delete: if false;
+      }
+
+      // Master Gate Subcollection: Timeline Events
+      match /timeline/{eventId} {
+        function parentComplaintForTimeline() {
+          return get(/databases/$(database)/documents/complaints/$(complaintId)).data;
+        }
+
+        function postBatchParentComplaint() {
+          return getAfter(/databases/$(database)/documents/complaints/$(complaintId)).data;
+        }
+
+        function isTimelineViewer() {
+          return isAdmin()
+            || isPolice()
+            || parentComplaintForTimeline().complainantId == request.auth.uid
+            || (isLawyer() && (parentComplaintForTimeline().recommendedAuthority in ['lawyer', 'both'] || parentComplaintForTimeline().assignedLawyerId == request.auth.uid));
+        }
+
+        allow get: if isValidId(complaintId) && isValidId(eventId) && isSignedIn() && isTimelineViewer();
+        allow list: if isValidId(complaintId) && isSignedIn() && isTimelineViewer();
+        allow create: if isSignedIn()
+          && isValidId(complaintId)
+          && isValidId(eventId)
+          && isValidTimelineEvent(incoming(), complaintId)
+          && incoming().createdAt == request.time
+          && (
+            exists(/databases/$(database)/documents/complaints/$(complaintId))
+            || existsAfter(/databases/$(database)/documents/complaints/$(complaintId))
+          )
+          && (
+            isAdmin()
+            || (incoming().actorRole == 'citizen' && postBatchParentComplaint().complainantId == request.auth.uid)
+            || (incoming().actorRole == 'lawyer' && isLawyer() && (postBatchParentComplaint().recommendedAuthority in ['lawyer', 'both'] || postBatchParentComplaint().assignedLawyerId == request.auth.uid))
+            || (incoming().actorRole == 'police' && isPolice())
+          );
+        allow update, delete: if false;
+      }
+
+      // Master Gate Subcollection: Case Attachments (linked to Firebase Storage)
+      match /attachments/{attachmentId} {
+        function parentComplaintForAttachment() {
+          return get(/databases/$(database)/documents/complaints/$(complaintId)).data;
+        }
+
+        function isAttachmentParticipant() {
+          return isAdmin()
+            || isPolice()
+            || parentComplaintForAttachment().complainantId == request.auth.uid
+            || (isLawyer() && (parentComplaintForAttachment().recommendedAuthority in ['lawyer', 'both'] || parentComplaintForAttachment().assignedLawyerId == request.auth.uid));
+        }
+
+        allow get: if isValidId(complaintId) && isValidId(attachmentId) && isSignedIn() && isAttachmentParticipant();
+        allow list: if isValidId(complaintId) && isSignedIn() && isAttachmentParticipant();
+        allow create: if isVerifiedUser()
+          && isValidId(complaintId)
+          && isValidId(attachmentId)
+          && isValidCaseAttachment(incoming(), complaintId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/complaints/$(complaintId))
+          && isAttachmentParticipant()
+          && (isAdmin() || !(parentComplaintForAttachment().status in ['Resolved', 'Closed', 'Withdrawn']))
+          && (
+            (incoming().uploadedByRole == 'citizen' && parentComplaintForAttachment().complainantId == request.auth.uid)
+            || (incoming().uploadedByRole == 'lawyer' && isLawyer())
+            || (incoming().uploadedByRole == 'police' && isPolice())
+            || (incoming().uploadedByRole == 'admin' && isAdmin())
+          );
+        allow update: if false;
+        allow delete: if isVerifiedUser()
+          && isValidId(complaintId)
+          && isValidId(attachmentId)
+          && exists(/databases/$(database)/documents/complaints/$(complaintId))
+          && (
+            isAdmin()
+            || (
+              existing().uploadedBy == request.auth.uid
+              && !(parentComplaintForAttachment().status in ['Resolved', 'Closed', 'Withdrawn'])
+            )
+          );
+      }
+    }
+
+    // Role verification requests
+    match /role_requests/{requestId} {
+      allow get: if isValidId(requestId) && isSignedIn() && (existing().uid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidRoleRequest(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(requestId)
+        && isAdmin()
+        && isValidRoleRequest(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+  }
+}

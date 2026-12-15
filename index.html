@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/jpeg" href="/src/assets/images/case_assist_shield_scales_1797352141606.jpg" />
+    <link rel="apple-touch-icon" href="/src/assets/images/case_assist_shield_scales_1797352141606.jpg" />
+    <title>Case Assist — Smart Legal Assistance & Complaint Management</title>
+    <meta
+      name="description"
+      content="AI-powered legal assistance, statutory section analysis, lawyer and police liaison connectivity, and end-to-end complaint tracking."
+    />
+    <meta property="og:title" content="Case Assist — Smart Legal Assistance & Complaint Management" />
+    <meta
+      property="og:description"
+      content="Describe your issue to identify applicable legal sections, connect with verified lawyers or police liaison desks, and track complaint resolution."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&family=Public+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('case-assist-theme');
+          if (saved === 'light') {
+            document.documentElement.classList.remove('dark');
+          } else {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-indigo-100 selection:text-indigo-900 dark:selection:bg-indigo-900/60 dark:selection:text-indigo-100">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

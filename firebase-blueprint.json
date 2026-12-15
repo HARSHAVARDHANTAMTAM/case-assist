@@ -1,0 +1,608 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user workspace profile and verified role record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["citizen", "lawyer", "police", "admin"]
+        },
+        "jurisdiction": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "barOrBadgeId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "authProvider": {
+          "type": "string",
+          "enum": ["google", "email"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "jurisdiction", "barOrBadgeId", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator marker document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "ProfessionalProfile": {
+      "title": "ProfessionalProfile",
+      "description": "Public directory entry for verified lawyers and police liaison desks (zero personal PII).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "roleType": {
+          "type": "string",
+          "enum": ["lawyer", "police"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "specialization": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "jurisdiction": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "languages": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "availabilityNote": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "roleType", "title", "specialization", "jurisdiction", "languages", "availabilityNote", "avatarUrl", "verified", "createdAt", "updatedAt"]
+    },
+    "Complaint": {
+      "title": "Complaint",
+      "description": "Citizen legal complaint with AI-extracted legal sections, evidence checklist, and multi-role tracking.",
+      "type": "object",
+      "properties": {
+        "caseNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "complainantId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "complainantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "complaintRelation": {
+          "type": "string",
+          "enum": ["Self", "Family Member", "Friend", "Other"]
+        },
+        "relatedPersonName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "citizenPhone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "citizenAddress": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Cyber Fraud",
+            "Consumer Dispute",
+            "Property & Tenancy",
+            "Workplace & Labor",
+            "Domestic & Family",
+            "Harassment & Abuse",
+            "Financial & Banking",
+            "Criminal & Theft",
+            "Civic & Municipal",
+            "Other"
+          ]
+        },
+        "jurisdiction": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "state": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "district": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "mandal": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "village": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "incidentDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 4000
+        },
+        "formalDraft": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "urgency": {
+          "type": "string",
+          "enum": ["Low", "Standard", "High", "Emergency"]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Submitted",
+            "AI Triaged",
+            "Lawyer Assigned",
+            "Police Review",
+            "FIR / Action Initiated",
+            "Withdrawal Requested",
+            "Resolved",
+            "Closed",
+            "Withdrawn"
+          ]
+        },
+        "recommendedAuthority": {
+          "type": "string",
+          "enum": ["lawyer", "police", "both"]
+        },
+        "legalSections": {
+          "type": "array",
+          "description": "Up to 10 relevant statutory sections extracted by AI."
+        },
+        "evidenceChecklist": {
+          "type": "array",
+          "description": "Up to 12 recommended evidence items."
+        },
+        "assignedLawyerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "assignedLawyerName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "counselCaseRef": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "assignedPoliceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "assignedPoliceName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "assignedStationNumber": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "policeStationRef": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "officialNote": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "resolvedBy": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "withdrawalStatus": {
+          "type": "string",
+          "enum": ["none", "pending", "approved", "rejected"]
+        },
+        "withdrawalReasonCategory": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "withdrawalReasonText": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "withdrawalRequestedAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "withdrawalReviewedBy": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "withdrawalReviewNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "withdrawalReviewedAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "caseNumber",
+        "complainantId",
+        "complainantName",
+        "title",
+        "category",
+        "jurisdiction",
+        "incidentDate",
+        "location",
+        "summary",
+        "formalDraft",
+        "urgency",
+        "status",
+        "recommendedAuthority",
+        "legalSections",
+        "evidenceChecklist",
+        "assignedLawyerId",
+        "assignedLawyerName",
+        "assignedPoliceId",
+        "assignedPoliceName",
+        "policeStationRef",
+        "officialNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CaseMessage": {
+      "title": "CaseMessage",
+      "description": "Threaded message between citizen, assigned lawyer, and police liaison inside a complaint.",
+      "type": "object",
+      "properties": {
+        "complaintId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "senderRole": {
+          "type": "string",
+          "enum": ["citizen", "lawyer", "police", "admin"]
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["complaintId", "senderId", "senderName", "senderRole", "body", "createdAt"]
+    },
+    "TimelineEvent": {
+      "title": "TimelineEvent",
+      "description": "Immutable status transition and official action log entry on a complaint.",
+      "type": "object",
+      "properties": {
+        "complaintId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["citizen", "lawyer", "police", "admin"]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Submitted",
+            "AI Triaged",
+            "Lawyer Assigned",
+            "Police Review",
+            "FIR / Action Initiated",
+            "Withdrawal Requested",
+            "Resolved",
+            "Closed",
+            "Withdrawn"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["complaintId", "actorId", "actorName", "actorRole", "status", "note", "createdAt"]
+    },
+    "RoleRequest": {
+      "title": "RoleRequest",
+      "description": "Verification request submitted by a user to obtain Lawyer or Police Official workspace access.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "requestedRole": {
+          "type": "string",
+          "enum": ["lawyer", "police"]
+        },
+        "credentialNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "organization": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "jurisdiction": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "requestedRole", "credentialNumber", "organization", "jurisdiction", "status", "createdAt", "updatedAt"]
+    },
+    "CaseAttachment": {
+      "title": "CaseAttachment",
+      "description": "Uploaded evidence photo or legal document stored in Firebase Storage and linked to a complaint.",
+      "type": "object",
+      "properties": {
+        "complaintId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "contentType": {
+          "type": "string",
+          "enum": [
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "application/pdf",
+            "text/plain",
+            "application/msword",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          ]
+        },
+        "sizeBytes": {
+          "type": "integer"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000,
+          "pattern": "^https://.*"
+        },
+        "storagePath": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 300
+        },
+        "uploadedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uploadedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "uploadedByRole": {
+          "type": "string",
+          "enum": ["citizen", "lawyer", "police", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "complaintId",
+        "fileName",
+        "contentType",
+        "sizeBytes",
+        "url",
+        "storagePath",
+        "uploadedBy",
+        "uploadedByName",
+        "uploadedByRole",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User workspace profiles with role-based access control."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin capability documents."
+    },
+    "/professionals/{professionalId}": {
+      "schema": { "$ref": "#/entities/ProfessionalProfile" },
+      "description": "Publicly browsable directory of verified lawyers and police liaison desks."
+    },
+    "/complaints/{complaintId}": {
+      "schema": { "$ref": "#/entities/Complaint" },
+      "description": "User-submitted complaints with AI legal triage and tracking state."
+    },
+    "/complaints/{complaintId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/CaseMessage" },
+      "description": "Threaded case communication between citizen, lawyer, and police liaison."
+    },
+    "/complaints/{complaintId}/timeline/{eventId}": {
+      "schema": { "$ref": "#/entities/TimelineEvent" },
+      "description": "Chronological audit trail of status transitions and actions."
+    },
+    "/complaints/{complaintId}/attachments/{attachmentId}": {
+      "schema": { "$ref": "#/entities/CaseAttachment" },
+      "description": "Evidence photos and documents stored in Firebase Storage linked to a complaint."
+    },
+    "/role_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/RoleRequest" },
+      "description": "Credential verification requests for lawyer and police accounts."
+    }
+  }
+}
